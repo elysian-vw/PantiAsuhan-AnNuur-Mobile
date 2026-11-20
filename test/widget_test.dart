@@ -40,6 +40,7 @@ void main() {
     );
     expect(find.text('Email terdaftar'), findsOneWidget);
     expect(find.text('Kata sandi'), findsOneWidget);
+    expect(find.text('Lupa kata sandi?'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
   });
 }

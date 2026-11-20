@@ -257,35 +257,47 @@ class _HomeTabState extends State<HomeTab> {
                   return InkWell(
                     onTap: () => context.push('/home/donation/${d.id}'),
                     child: Container(
+                      width: double.infinity,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       decoration: const BoxDecoration(
                         border: Border(
                           bottom: BorderSide(color: AppColors.divider),
                         ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          Text(
-                            d.nominalFormatted,
-                            style: AppTextStyles.titleMedium,
-                          ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 12,
-                            runSpacing: 6,
-                            children: [
-                              Text(
-                                '${d.kategori?.nama ?? "Umum"} · ${Formatters.dateShort(d.createdAt)}',
-                                style: AppTextStyles.caption,
-                              ),
-                              Text(
-                                Formatters.donationStatus(d.status),
-                                style: AppTextStyles.labelSmall.copyWith(
-                                  color: color,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  d.nominalFormatted,
+                                  style: AppTextStyles.titleMedium,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 12,
+                                  runSpacing: 6,
+                                  children: [
+                                    Text(
+                                      '${d.kategori?.nama ?? "Umum"} · ${Formatters.dateShort(d.createdAt)}',
+                                      style: AppTextStyles.caption,
+                                    ),
+                                    Text(
+                                      Formatters.donationStatus(d.status),
+                                      style: AppTextStyles.labelSmall.copyWith(
+                                        color: color,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: AppColors.onSurfaceVariant,
+                            size: 20,
                           ),
                         ],
                       ),

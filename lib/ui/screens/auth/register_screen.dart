@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:annuur_mobile/core/services/api_client.dart';
 import 'package:annuur_mobile/core/theme/app_theme.dart';
 import 'package:annuur_mobile/data/repositories/auth_repository.dart';
 
@@ -82,7 +83,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
     } catch (e) {
       setState(() {
-        _error = e.toString().replaceFirst('Exception: ', '');
+        _error = e is ApiException
+            ? e.allErrors
+            : 'Tidak dapat terhubung ke server. Periksa koneksi dan coba lagi.';
       });
     } finally {
       if (mounted) setState(() => _isLoading = false);

@@ -33,6 +33,8 @@ class DonaturModel {
   final String whatsapp;
   final String? email;
   final String jenis;
+  final String statusVerifikasi;
+  final String? alasanPenolakan;
 
   const DonaturModel({
     required this.id,
@@ -40,7 +42,13 @@ class DonaturModel {
     required this.whatsapp,
     this.email,
     required this.jenis,
+    this.statusVerifikasi = 'none',
+    this.alasanPenolakan,
   });
+
+  bool get isTetap => jenis == 'tetap';
+  bool get isPendingVerification => statusVerifikasi == 'pending';
+  bool get isRejectedVerification => statusVerifikasi == 'ditolak';
 
   factory DonaturModel.fromJson(Map<String, dynamic> json) => DonaturModel(
     id: json['id'] as int,
@@ -48,6 +56,8 @@ class DonaturModel {
     whatsapp: json['whatsapp'] as String,
     email: json['email'] as String?,
     jenis: json['jenis'] as String,
+    statusVerifikasi: json['status_verifikasi'] as String? ?? 'none',
+    alasanPenolakan: json['alasan_penolakan'] as String?,
   );
 }
 

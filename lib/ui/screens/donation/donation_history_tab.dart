@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:annuur_mobile/core/theme/app_theme.dart';
 import 'package:annuur_mobile/core/utils/formatters.dart';
+import 'package:annuur_mobile/providers/auth_provider.dart';
 import 'package:annuur_mobile/providers/donation_provider.dart';
 
 class DonationHistoryTab extends StatefulWidget {
@@ -39,14 +40,22 @@ class _DonationHistoryTabState extends State<DonationHistoryTab> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
     final donation = context.watch<DonationProvider>();
     final summary = donation.summary;
     final filteredList = donation.donations;
+    final isGuest = !auth.isAuthenticated;
+    final hasSuccessDonation = (summary?.countBerhasil ?? 0) > 0;
+    final isApprovedPermanent = filteredList.any(
+      (d) => d.donorJenis == 'tetap' || d.donorStatusVerifikasi == 'disetujui',
+    );
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Riwayat Donasi Saya'),
+        title: Text(
+          isGuest ? 'Riwayat Donasi Perangkat' : 'Riwayat Donasi Saya',
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.add_circle_outline_rounded),
@@ -65,6 +74,73 @@ class _DonationHistoryTabState extends State<DonationHistoryTab> {
         color: AppColors.primary,
         child: Column(
           children: [
+            if (isGuest)
+              Container(
+                margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isApprovedPermanent
+                      ? AppColors.success.withValues(alpha: 0.1)
+                      : hasSuccessDonation
+                      ? AppColors.warning.withValues(alpha: 0.12)
+                      : AppColors.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isApprovedPermanent
+                        ? AppColors.success.withValues(alpha: 0.35)
+                        : hasSuccessDonation
+                        ? AppColors.warning.withValues(alpha: 0.4)
+                        : AppColors.primary.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          isApprovedPermanent
+                              ? Icons.verified_rounded
+                              : hasSuccessDonation
+                              ? Icons.hourglass_top_rounded
+                              : Icons.info_outline_rounded,
+                          size: 18,
+                          color: isApprovedPermanent
+                              ? AppColors.success
+                              : hasSuccessDonation
+                              ? AppColors.warning
+                              : AppColors.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            isApprovedPermanent
+                                ? 'Diverifikasi sebagai Donatur Tetap'
+                                : hasSuccessDonation
+                                ? 'Menunggu Verifikasi Pengurus (Donatur Tetap)'
+                                : 'Status: Donatur Biasa (Tanpa Login)',
+                            style: AppTextStyles.labelSmall.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: isApprovedPermanent
+                                  ? AppColors.success
+                                  : AppColors.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      isApprovedPermanent
+                          ? 'Riwayat donasi Anda telah diverifikasi oleh pengurus. Silakan masuk ke akun Donatur Tetap Anda.'
+                          : hasSuccessDonation
+                          ? 'Riwayat donasi berhasil Anda sudah masuk antrean verifikasi pengurus untuk ditetapkan menjadi Donatur Tetap.'
+                          : 'Anda dapat berdonasi tanpa login. Setelah donasi berhasil, status Donatur Biasa akan diajukan ke pengurus untuk diverifikasi menjadi Donatur Tetap.',
+                      style: AppTextStyles.caption.copyWith(height: 1.4),
+                    ),
+                  ],
+                ),
+              ),
             // Summary Header Card
             if (summary != null)
               Container(

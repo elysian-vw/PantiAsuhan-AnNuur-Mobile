@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:annuur_mobile/core/theme/app_theme.dart';
 import 'package:annuur_mobile/providers/auth_provider.dart';
+import 'package:annuur_mobile/providers/donation_provider.dart';
 
 class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key});
@@ -70,8 +71,182 @@ class ProfileTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final donation = context.watch<DonationProvider>();
     final user = auth.user;
     final donor = auth.donor;
+
+    if (!auth.isAuthenticated) {
+      final hasSuccess = (donation.summary?.countBerhasil ?? 0) > 0;
+      final isApproved = donation.donations.any(
+        (d) =>
+            d.donorJenis == 'tetap' || d.donorStatusVerifikasi == 'disetujui',
+      );
+      final latestGuest = donation.donations.isNotEmpty
+          ? donation.donations.first
+          : null;
+
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(title: const Text('Status & Akun Donatur')),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.divider),
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.volunteer_activism_rounded,
+                          color: Colors.white,
+                          size: 34,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      latestGuest?.namaDonatur ?? 'Donatur Biasa',
+                      style: AppTextStyles.titleLarge,
+                    ),
+                    if (latestGuest?.whatsappDonatur != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        latestGuest!.whatsappDonatur!,
+                        style: AppTextStyles.caption.copyWith(fontSize: 13),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isApproved
+                            ? AppColors.success.withValues(alpha: 0.1)
+                            : hasSuccess
+                            ? AppColors.warning.withValues(alpha: 0.15)
+                            : AppColors.primary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isApproved
+                                ? Icons.verified_rounded
+                                : hasSuccess
+                                ? Icons.hourglass_top_rounded
+                                : Icons.person_outline_rounded,
+                            size: 16,
+                            color: isApproved
+                                ? AppColors.success
+                                : hasSuccess
+                                ? AppColors.warning
+                                : AppColors.primary,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              isApproved
+                                  ? 'Donatur Tetap (Diverifikasi Pengurus)'
+                                  : hasSuccess
+                                  ? 'Donatur Biasa · Menunggu Verifikasi Pengurus'
+                                  : 'Donatur Biasa (Tanpa Login)',
+                              style: AppTextStyles.labelSmall.copyWith(
+                                color: isApproved
+                                    ? AppColors.success
+                                    : AppColors.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      hasSuccess
+                          ? 'Anda telah berdonasi melalui perangkat ini. Perubahan status dari Donatur Biasa menjadi Donatur Tetap ditetapkan melalui verifikasi pengurus panti berdasarkan riwayat donasi Anda.'
+                          : 'Anda dapat langsung menyalurkan donasi tanpa login terlebih dahulu. Setelah berdonasi, riwayat donasi Anda akan diverifikasi oleh pengurus untuk ditetapkan menjadi Donatur Tetap.',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.caption.copyWith(height: 1.45),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () => context.push('/home/donate'),
+                  icon: const Icon(Icons.favorite_rounded, color: Colors.white),
+                  label: const Text('Salurkan Donasi Tanpa Login'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => context.push('/login'),
+                  icon: const Icon(Icons.login_rounded),
+                  label: const Text('Masuk Akun Donatur Tetap'),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.divider),
+                ),
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(
+                        Icons.person_add_alt_1_outlined,
+                        color: AppColors.primary,
+                      ),
+                      title: const Text('Ajukan Akun Donatur Tetap'),
+                      subtitle: const Text(
+                        'Tautkan nomor WhatsApp riwayat donasi Anda',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push('/register'),
+                    ),
+                    const Divider(),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.info_outline_rounded,
+                        color: AppColors.primary,
+                      ),
+                      title: const Text('Informasi Panti Asuhan'),
+                      subtitle: const Text('Alamat & rekening resmi'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _showPantiInfo(context),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,

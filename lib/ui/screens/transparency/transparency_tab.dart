@@ -114,6 +114,143 @@ class TransparencyTab extends StatelessWidget {
     );
   }
 
+  Widget _summaryCard({
+    required String label,
+    required String value,
+    required IconData icon,
+    required Color color,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: selected ? color.withValues(alpha: 0.08) : AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected ? color : AppColors.divider,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 16, color: color),
+                const SizedBox(width: 4),
+                Text(label, style: AppTextStyles.caption),
+                const Spacer(),
+                Icon(
+                  selected
+                      ? Icons.visibility_rounded
+                      : Icons.visibility_outlined,
+                  size: 14,
+                  color: color,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: AppTextStyles.titleMedium.copyWith(
+                color: color,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Ketuk untuk lihat detail',
+              style: AppTextStyles.caption.copyWith(fontSize: 10),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildIncomeList(List<IncomeModel> incomes) {
+    if (incomes.isEmpty) {
+      return [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 36),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.divider),
+          ),
+          child: Center(
+            child: Text(
+              'Tidak ada pemasukan pada bulan ini.',
+              style: AppTextStyles.caption,
+            ),
+          ),
+        ),
+      ];
+    }
+    return incomes.map((inc) {
+      final meta = [
+        Formatters.date(inc.tanggal),
+        if (inc.kategori != null) inc.kategori!,
+        inc.sumber == 'manual'
+            ? 'Manual${inc.metode != null ? ' (${inc.metode})' : ''}'
+            : 'Online',
+      ].join(' • ');
+      return Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.divider),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        inc.kategori ?? 'Donasi',
+                        style: AppTextStyles.titleMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(meta, style: AppTextStyles.caption),
+                    ],
+                  ),
+                ),
+                Text(
+                  inc.nominalFormatted,
+                  style: AppTextStyles.titleMedium.copyWith(
+                    color: AppColors.success,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+            if (inc.sumber == 'online') ...[
+              const SizedBox(height: 8),
+              Text(
+                inc.biayaFormatted != null
+                    ? 'Biaya gateway ${inc.biayaFormatted} • Bersih ${inc.netFormatted}'
+                    : 'Biaya gateway belum tersedia',
+                style: AppTextStyles.caption.copyWith(fontSize: 11),
+              ),
+            ],
+          ],
+        ),
+      );
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final transparency = context.watch<TransparencyProvider>();
@@ -227,75 +364,24 @@ class TransparencyTab extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.divider),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.arrow_downward_rounded,
-                                  size: 16,
-                                  color: AppColors.success,
-                                ),
-                                const SizedBox(width: 4),
-                                Text('Pemasukan', style: AppTextStyles.caption),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              cashflow.totalPemasukanFormatted,
-                              style: AppTextStyles.titleMedium.copyWith(
-                                color: AppColors.success,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
+                      child: _summaryCard(
+                        label: 'Pemasukan',
+                        value: cashflow.totalPemasukanFormatted,
+                        icon: Icons.arrow_downward_rounded,
+                        color: AppColors.success,
+                        selected: transparency.showIncomes,
+                        onTap: () => transparency.setShowIncomes(true),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.divider),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.arrow_upward_rounded,
-                                  size: 16,
-                                  color: AppColors.error,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Pengeluaran',
-                                  style: AppTextStyles.caption,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              cashflow.totalPengeluaranFormatted,
-                              style: AppTextStyles.titleMedium.copyWith(
-                                color: AppColors.error,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
+                      child: _summaryCard(
+                        label: 'Pengeluaran',
+                        value: cashflow.totalPengeluaranFormatted,
+                        icon: Icons.arrow_upward_rounded,
+                        color: AppColors.error,
+                        selected: !transparency.showIncomes,
+                        onTap: () => transparency.setShowIncomes(false),
                       ),
                     ),
                   ],
@@ -307,9 +393,14 @@ class TransparencyTab extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Catatan pengeluaran', style: AppTextStyles.titleMedium),
                   Text(
-                    '${transparency.expenses.length} Catatan',
+                    transparency.showIncomes
+                        ? 'Catatan pemasukan'
+                        : 'Catatan pengeluaran',
+                    style: AppTextStyles.titleMedium,
+                  ),
+                  Text(
+                    '${transparency.showIncomes ? transparency.incomes.length : transparency.expenses.length} Catatan',
                     style: AppTextStyles.caption,
                   ),
                 ],
@@ -323,6 +414,8 @@ class TransparencyTab extends StatelessWidget {
                     child: CircularProgressIndicator(),
                   ),
                 )
+              else if (transparency.showIncomes)
+                ..._buildIncomeList(transparency.incomes)
               else if (transparency.expenses.isEmpty)
                 Container(
                   width: double.infinity,

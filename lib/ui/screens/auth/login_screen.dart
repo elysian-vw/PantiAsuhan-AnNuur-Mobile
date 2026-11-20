@@ -3,7 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:annuur_mobile/core/services/api_client.dart';
 import 'package:annuur_mobile/core/theme/app_theme.dart';
+import 'package:annuur_mobile/data/repositories/auth_repository.dart';
 import 'package:annuur_mobile/providers/auth_provider.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -35,6 +37,151 @@ class _LoginScreenState extends State<LoginScreen> {
       email: _emailController.text.trim(),
       password: _passwordController.text,
     );
+    if (!mounted) return;
+    if (authProvider.isAuthenticated) {
+      final name =
+          authProvider.donor?.nama ?? authProvider.user?.name ?? 'Donatur';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Selamat datang kembali, $name!'),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      context.go('/home');
+    }
+  }
+
+  Future<void> _showForgotPasswordDialog() async {
+    final resetEmailController = TextEditingController(
+      text: _emailController.text.trim(),
+    );
+    final dialogFormKey = GlobalKey<FormState>();
+    bool submitting = false;
+    String? dialogError;
+
+    final message = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text('Pemulihan Kata Sandi'),
+          content: Form(
+            key: dialogFormKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Masukkan email akun donatur tetap Anda untuk menerima tautan pengaturan ulang kata sandi.',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (dialogError != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.error.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.error.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Text(
+                      dialogError!,
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.error,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                TextFormField(
+                  controller: resetEmailController,
+                  keyboardType: TextInputType.emailAddress,
+                  enabled: !submitting,
+                  decoration: const InputDecoration(
+                    labelText: 'Email terdaftar',
+                    hintText: 'contoh@donatur.com',
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty) {
+                      return 'Email wajib diisi';
+                    }
+                    if (!v.contains('@') || !v.contains('.')) {
+                      return 'Format email tidak valid';
+                    }
+                    return null;
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: submitting ? null : () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: submitting
+                  ? null
+                  : () async {
+                      if (!dialogFormKey.currentState!.validate()) return;
+                      setDialogState(() {
+                        submitting = true;
+                        dialogError = null;
+                      });
+                      try {
+                        final msg = await AuthRepository.forgotPassword(
+                          email: resetEmailController.text.trim(),
+                        );
+                        if (ctx.mounted) Navigator.pop(ctx, msg);
+                      } on ApiException catch (e) {
+                        setDialogState(() {
+                          submitting = false;
+                          dialogError = e.message;
+                        });
+                      } catch (_) {
+                        setDialogState(() {
+                          submitting = false;
+                          dialogError =
+                              'Tidak dapat terhubung ke server. Periksa koneksi dan coba lagi.';
+                        });
+                      }
+                    },
+              child: submitting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : const Text('Kirim Tautan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    resetEmailController.dispose();
+
+    if (message != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: AppColors.success,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    }
   }
 
   @override
@@ -186,7 +333,17 @@ class _LoginScreenState extends State<LoginScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: auth.isLoading
+                            ? null
+                            : _showForgotPasswordDialog,
+                        child: const Text('Lupa kata sandi?'),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
 
                     // Submit Button
                     SizedBox(
@@ -221,6 +378,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 12),
+                    TextButton.icon(
+                      onPressed: () => context.go('/home'),
+                      icon: const Icon(Icons.volunteer_activism_outlined, size: 18),
+                      label: const Text('Donasi Langsung Tanpa Login (Donatur Biasa)'),
+                    ),
 
                     const SizedBox(height: 32),
 
@@ -245,7 +408,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              'Belum memiliki akun? Hubungi pengurus panti untuk mendaftar sebagai donatur tetap.',
+                              'Ingin riwayat donasi tersimpan lintas perangkat? Ajukan pendaftaran Donatur Tetap atau langsung berdonasi tanpa login.',
                               style: AppTextStyles.caption.copyWith(
                                 height: 1.4,
                                 color: AppColors.onSurfaceVariant,

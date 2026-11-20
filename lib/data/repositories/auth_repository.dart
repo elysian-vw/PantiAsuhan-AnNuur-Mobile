@@ -79,4 +79,13 @@ class AuthRepository {
       },
     );
   }
+
+  static Future<String> forgotPassword({required String email}) async {
+    final body = await ApiClient.post(
+      '/auth/forgot-password',
+      body: {'email': email.trim()},
+    );
+    return body['message'] as String? ??
+        'Jika email terdaftar pada akun donatur aktif, tautan pemulihan akan diproses. Periksa kotak masuk dan folder spam.';
+  }
 }

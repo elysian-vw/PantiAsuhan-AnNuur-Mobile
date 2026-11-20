@@ -19,6 +19,8 @@ class TransparencyProvider extends ChangeNotifier {
 
   CashflowSummaryModel? _cashflow;
   List<ExpenseModel> _expenses = [];
+  List<IncomeModel> _incomes = [];
+  bool _showIncomes = false;
   bool _loading = false;
   String? _error;
 
@@ -27,6 +29,13 @@ class TransparencyProvider extends ChangeNotifier {
 
   CashflowSummaryModel? get cashflow => _cashflow;
   List<ExpenseModel> get expenses => _expenses;
+  List<IncomeModel> get incomes => _incomes;
+  bool get showIncomes => _showIncomes;
+
+  void setShowIncomes(bool value) {
+    _showIncomes = value;
+    notifyListeners();
+  }
   bool get loading => _loading;
   String? get error => _error;
   int get selectedMonth => _selectedMonth;
@@ -43,9 +52,11 @@ class TransparencyProvider extends ChangeNotifier {
       final results = await Future.wait([
         TransparencyRepository.getMonthlyCashflow(month: month, year: year),
         TransparencyRepository.getExpenses(month: month, year: year),
+        TransparencyRepository.getIncomes(month: month, year: year),
       ]);
       _cashflow = results[0] as CashflowSummaryModel;
       _expenses = results[1] as List<ExpenseModel>;
+      _incomes = results[2] as List<IncomeModel>;
     } catch (e) {
       _error = e.toString().replaceFirst('Exception: ', '');
     }

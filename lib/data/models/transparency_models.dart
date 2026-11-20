@@ -44,6 +44,39 @@ class CashflowSummaryModel {
       );
 }
 
+class IncomeModel {
+  final int id;
+  final String tanggal;
+  final String nominalFormatted;
+  final String? kategori;
+  final String sumber;
+  final String? metode;
+  final String? biayaFormatted;
+  final String? netFormatted;
+
+  const IncomeModel({
+    required this.id,
+    required this.tanggal,
+    required this.nominalFormatted,
+    required this.sumber,
+    this.kategori,
+    this.metode,
+    this.biayaFormatted,
+    this.netFormatted,
+  });
+
+  factory IncomeModel.fromJson(Map<String, dynamic> json) => IncomeModel(
+    id: json['id'] as int,
+    tanggal: json['tanggal'] as String,
+    nominalFormatted: json['nominal_formatted'] as String,
+    sumber: json['sumber'] as String? ?? 'online',
+    kategori: (json['kategori'] as Map<String, dynamic>?)?['nama'] as String?,
+    metode: json['metode'] as String?,
+    biayaFormatted: json['biaya_formatted'] as String?,
+    netFormatted: json['net_formatted'] as String?,
+  );
+}
+
 class ExpenseModel {
   final int id;
   final String tanggal;

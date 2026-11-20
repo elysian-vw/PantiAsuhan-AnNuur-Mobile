@@ -17,6 +17,8 @@ class _Donations extends DonationProvider {
   @override
   Future<void> loadCategories() async {}
   @override
+  Future<void> loadNominalPresets() async {}
+  @override
   Future<void> loadDonations({bool refresh = false}) async {}
 }
 

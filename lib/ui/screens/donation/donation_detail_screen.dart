@@ -45,7 +45,9 @@ class _DonationDetailScreenState extends State<DonationDetailScreen> {
       });
     } catch (e) {
       setState(() {
-        _error = e.toString().replaceFirst('Exception: ', '');
+        _error = e is ApiException
+            ? e.message
+            : 'Detail donasi belum dapat dimuat. Periksa koneksi ke server dan coba lagi.';
         _loading = false;
       });
     }
@@ -71,11 +73,11 @@ class _DonationDetailScreenState extends State<DonationDetailScreen> {
       }
     } catch (e) {
       if (mounted) {
+        final msg = e is ApiException
+            ? e.message
+            : 'Belum dapat terhubung ke server untuk memeriksa status pembayaran.';
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal memeriksa status: $e'),
-            backgroundColor: AppColors.error,
-          ),
+          SnackBar(content: Text(msg), backgroundColor: AppColors.error),
         );
       }
     } finally {
@@ -284,6 +286,25 @@ class _DonationDetailScreenState extends State<DonationDetailScreen> {
                     textAlign: TextAlign.center,
                     style: AppTextStyles.caption.copyWith(height: 1.4),
                   ),
+                  if (d.donorJenis == 'biasa' &&
+                      d.donorStatusVerifikasi == 'pending') ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        'Riwayat donasi ini telah masuk antrean verifikasi pengurus untuk perubahan status menjadi Donatur Tetap.',
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ],
             ),
@@ -301,6 +322,10 @@ class _DonationDetailScreenState extends State<DonationDetailScreen> {
             child: Column(
               children: [
                 _buildInfoRow('Kode Donasi', d.kode),
+                if (d.namaDonatur != null && d.namaDonatur!.isNotEmpty) ...[
+                  const Divider(),
+                  _buildInfoRow('Nama Donatur', d.namaDonatur!),
+                ],
                 const Divider(),
                 _buildInfoRow('Kategori', d.kategori?.nama ?? 'Umum'),
                 const Divider(),

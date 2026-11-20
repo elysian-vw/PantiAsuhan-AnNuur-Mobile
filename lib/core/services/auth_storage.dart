@@ -36,4 +36,14 @@ class AuthStorage {
       _storage.write(key: 'donor_owner_id', value: id.toString());
   static Future<void> writePendingDonations(String value) =>
       _storage.write(key: 'pending_donation_requests', value: value);
+
+  static Future<String?> readGuestDonations() =>
+      _storage.read(key: 'guest_donations_history');
+  static Future<void> writeGuestDonations(String value) =>
+      _storage.write(key: 'guest_donations_history', value: value);
+
+  static Future<String?> readGuestIdentity() =>
+      _storage.read(key: 'guest_donor_identity');
+  static Future<void> writeGuestIdentity(String value) =>
+      _storage.write(key: 'guest_donor_identity', value: value);
 }

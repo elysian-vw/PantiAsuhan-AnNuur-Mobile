@@ -3,10 +3,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:annuur_mobile/core/config/app_config.dart';
 import 'package:annuur_mobile/core/theme/app_theme.dart';
 import 'package:annuur_mobile/core/utils/formatters.dart';
 import 'package:annuur_mobile/data/models/donation_models.dart';
+import 'package:annuur_mobile/data/repositories/donation_repository.dart';
+import 'package:annuur_mobile/providers/auth_provider.dart';
 import 'package:annuur_mobile/providers/donation_provider.dart';
 
 class CreateDonationScreen extends StatefulWidget {
@@ -18,6 +19,9 @@ class CreateDonationScreen extends StatefulWidget {
 
 class _CreateDonationScreenState extends State<CreateDonationScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _namaController = TextEditingController();
+  final _whatsappController = TextEditingController();
+  final _emailController = TextEditingController();
   final _nominalController = TextEditingController();
   final _catatanController = TextEditingController();
 
@@ -28,25 +32,41 @@ class _CreateDonationScreenState extends State<CreateDonationScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final donation = context.read<DonationProvider>();
-      if (donation.categories.isEmpty) {
-        donation.loadCategories().then((_) {
-          if (mounted && donation.categories.isNotEmpty) {
-            setState(() {
-              _selectedCategory = donation.categories.first;
-            });
-          }
-        });
-      } else {
-        setState(() {
-          _selectedCategory = donation.categories.first;
-        });
-      }
+      _loadInitialData();
     });
+  }
+
+  Future<void> _loadInitialData() async {
+    final donation = context.read<DonationProvider>();
+    await Future.wait([
+      if (donation.categories.isEmpty) donation.loadCategories(),
+      donation.loadNominalPresets(),
+    ]);
+    if (mounted && donation.categories.isNotEmpty) {
+      setState(() {
+        _selectedCategory = donation.categories.first;
+      });
+    }
+
+    final savedIdentity = await DonationRepository.getSavedGuestIdentity();
+    if (mounted && savedIdentity.isNotEmpty) {
+      if (_namaController.text.isEmpty) {
+        _namaController.text = savedIdentity['nama'] ?? '';
+      }
+      if (_whatsappController.text.isEmpty) {
+        _whatsappController.text = savedIdentity['whatsapp'] ?? '';
+      }
+      if (_emailController.text.isEmpty) {
+        _emailController.text = savedIdentity['email'] ?? '';
+      }
+    }
   }
 
   @override
   void dispose() {
+    _namaController.dispose();
+    _whatsappController.dispose();
+    _emailController.dispose();
     _nominalController.dispose();
     _catatanController.dispose();
     super.dispose();
@@ -68,13 +88,14 @@ class _CreateDonationScreenState extends State<CreateDonationScreen> {
       return;
     }
 
+    final donationProvider = context.read<DonationProvider>();
     final nominal = int.tryParse(_nominalController.text.trim()) ?? 0;
 
-    if (nominal < AppConfig.minimumNominal) {
+    if (nominal < donationProvider.minimumNominal) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Nominal donasi minimal ${Formatters.currency(AppConfig.minimumNominal)}',
+            'Nominal donasi minimal ${Formatters.currency(donationProvider.minimumNominal)}',
           ),
         ),
       );
@@ -83,10 +104,14 @@ class _CreateDonationScreenState extends State<CreateDonationScreen> {
 
     FocusScope.of(context).unfocus();
 
-    final donationProvider = context.read<DonationProvider>();
     final result = await donationProvider.createDonation(
       kategoriId: _selectedCategory!.id,
       nominal: nominal,
+      nama: _namaController.text.trim(),
+      whatsapp: _whatsappController.text.trim(),
+      email: _emailController.text.trim().isNotEmpty
+          ? _emailController.text.trim()
+          : null,
       catatan: _catatanController.text.trim().isNotEmpty
           ? _catatanController.text.trim()
           : null,
@@ -121,7 +146,9 @@ class _CreateDonationScreenState extends State<CreateDonationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
     final donation = context.watch<DonationProvider>();
+    final isGuest = !auth.isAuthenticated;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -165,6 +192,100 @@ class _CreateDonationScreenState extends State<CreateDonationScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
+              ],
+
+              // Identitas Donatur (untuk Donatur Biasa / Tanpa Login)
+              if (isGuest) ...[
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.volunteer_activism_outlined,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Anda berdonasi sebagai Donatur Biasa tanpa perlu login. Setelah donasi berhasil, riwayat donasi Anda dapat diverifikasi oleh pengurus untuk menjadi Donatur Tetap.',
+                          style: AppTextStyles.caption.copyWith(height: 1.4),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text('Identitas Donatur', style: AppTextStyles.titleMedium),
+                const SizedBox(height: 12),
+                Text('Nama Lengkap', style: AppTextStyles.labelLarge),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _namaController,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    hintText: 'Contoh: H. Ahmad Fauzi',
+                    prefixIcon: Icon(Icons.person_outline_rounded),
+                  ),
+                  validator: (v) {
+                    if (!isGuest) return null;
+                    if (v == null || v.trim().isEmpty) {
+                      return 'Nama lengkap wajib diisi';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+                Text('Nomor WhatsApp Aktif', style: AppTextStyles.labelLarge),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _whatsappController,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    hintText: '081234567890',
+                    prefixIcon: Icon(Icons.phone_outlined),
+                  ),
+                  validator: (v) {
+                    if (!isGuest) return null;
+                    if (v == null || v.trim().isEmpty) {
+                      return 'Nomor WhatsApp wajib diisi';
+                    }
+                    final digits = v.replaceAll(RegExp(r'[\s()+-]'), '');
+                    if (!RegExp(r'^(08|628|8)[0-9]{7,11}$').hasMatch(digits)) {
+                      return 'Gunakan nomor WhatsApp yang valid (contoh: 081234567890)';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+                Text('Email (Opsional)', style: AppTextStyles.labelLarge),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    hintText: 'Digunakan bila diaktifkan sebagai Donatur Tetap',
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
+                  validator: (v) {
+                    if (!isGuest || v == null || v.trim().isEmpty) return null;
+                    if (!v.contains('@') || !v.contains('.')) {
+                      return 'Format email tidak valid';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 24),
               ],
 
               // 1. Pilih Kategori Donasi
@@ -226,7 +347,7 @@ class _CreateDonationScreenState extends State<CreateDonationScreen> {
                 mainAxisExtent: 64,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                children: AppConfig.nominalPresets.map((nominal) {
+                children: donation.nominalPresets.map((nominal) {
                   final isSelected = _selectedPreset == nominal;
                   return InkWell(
                     borderRadius: BorderRadius.circular(12),
@@ -290,8 +411,8 @@ class _CreateDonationScreenState extends State<CreateDonationScreen> {
                     return 'Nominal donasi wajib diisi';
                   }
                   final parsed = int.tryParse(v.trim());
-                  if (parsed == null || parsed < AppConfig.minimumNominal) {
-                    return 'Minimal donasi ${Formatters.currency(AppConfig.minimumNominal)}';
+                  if (parsed == null || parsed < donation.minimumNominal) {
+                    return 'Minimal donasi ${Formatters.currency(donation.minimumNominal)}';
                   }
                   if (parsed > 999999999) {
                     return 'Maksimal donasi Rp999.999.999';

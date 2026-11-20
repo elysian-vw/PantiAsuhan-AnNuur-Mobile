@@ -1,13 +1,19 @@
 // lib/providers/donation_provider.dart
 
 import 'package:flutter/material.dart';
+import 'package:annuur_mobile/core/config/app_config.dart';
+import 'package:annuur_mobile/core/services/api_client.dart';
+import 'package:annuur_mobile/core/services/auth_storage.dart';
+import 'package:annuur_mobile/core/utils/formatters.dart';
 import 'package:annuur_mobile/data/models/donation_models.dart';
 import 'package:annuur_mobile/data/repositories/donation_repository.dart';
 
 class DonationProvider extends ChangeNotifier {
-  // Categories
+  // Categories & presets
   List<DonationCategoryModel> _categories = [];
   bool _categoriesLoading = false;
+  List<int> _nominalPresets = List<int>.from(AppConfig.nominalPresets);
+  int _minimumNominal = AppConfig.minimumNominal;
 
   // Donation history
   List<DonationModel> _donations = [];
@@ -31,6 +37,8 @@ class DonationProvider extends ChangeNotifier {
   // Getters
   List<DonationCategoryModel> get categories => _categories;
   bool get categoriesLoading => _categoriesLoading;
+  List<int> get nominalPresets => _nominalPresets;
+  int get minimumNominal => _minimumNominal;
   List<DonationModel> get donations => _donations;
   bool get donationsLoading => _donationsLoading;
   bool get loadingMore => _loadingMore;
@@ -71,11 +79,64 @@ class DonationProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> loadNominalPresets() async {
+    try {
+      final result = await DonationRepository.getNominalPresets();
+      if (result.presets.isNotEmpty) {
+        _nominalPresets = result.presets;
+      }
+      if (result.minimumNominal > 0) {
+        _minimumNominal = result.minimumNominal;
+      }
+      notifyListeners();
+    } catch (_) {
+      // Keep AppConfig fallback defaults when offline or unconfigured
+    }
+  }
+
   Future<void> loadSummary() async {
     _summaryLoading = true;
     notifyListeners();
     try {
-      _summary = await DonationRepository.getSummary();
+      final hasToken = await AuthStorage.hasToken();
+      final localList = hasToken
+          ? const <DonationModel>[]
+          : await DonationRepository.getLocalGuestDonations();
+      if (!hasToken && localList.isNotEmpty) {
+        int countBerhasil = 0;
+        int countMenunggu = 0;
+        double totalBerhasil = 0;
+        for (final d in localList) {
+          if (d.isSuccess) {
+            countBerhasil++;
+            totalBerhasil += double.tryParse(d.nominal) ?? 0;
+          } else if (d.isPending) {
+            countMenunggu++;
+          }
+        }
+        final totalInt = totalBerhasil.round();
+        _summary = DonationSummaryModel(
+          totalNominalBerhasil: totalBerhasil.toStringAsFixed(2),
+          totalNominalFormatted: Formatters.currency(totalInt),
+          countBerhasil: countBerhasil,
+          countMenunggu: countMenunggu,
+          countTotal: localList.length,
+        );
+      } else {
+        try {
+          _summary = await DonationRepository.getSummary();
+        } on ApiException catch (e) {
+          if (e.statusCode == 401 && !hasToken) {
+            _summary = const DonationSummaryModel(
+              totalNominalBerhasil: '0.00',
+              totalNominalFormatted: 'Rp 0',
+              countBerhasil: 0,
+              countMenunggu: 0,
+              countTotal: 0,
+            );
+          }
+        }
+      }
     } catch (_) {}
     _summaryLoading = false;
     notifyListeners();
@@ -94,18 +155,54 @@ class DonationProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await DonationRepository.getDonations(
-        page: _currentPage,
-        status: _statusFilter,
-      );
-      if (_disposed || version != _requestVersion) return;
-      if (refresh) {
-        _donations = result.data;
+      final hasToken = await AuthStorage.hasToken();
+      var localList = hasToken
+          ? const <DonationModel>[]
+          : await DonationRepository.getLocalGuestDonations();
+      if (!hasToken && localList.isNotEmpty) {
+        if (refresh) {
+          for (final item in localList.take(5)) {
+            if (item.guestToken != null && item.guestToken!.isNotEmpty) {
+              try {
+                await DonationRepository.getGuestDonation(item.guestToken!);
+              } catch (_) {}
+            }
+          }
+          localList = await DonationRepository.getLocalGuestDonations();
+        }
+        if (_disposed || version != _requestVersion) return;
+        if (_statusFilter != null) {
+          localList = localList
+              .where((d) => d.status == _statusFilter)
+              .toList();
+        }
+        _donations = localList;
+        _currentPage = 2;
+        _lastPage = 1;
       } else {
-        _donations.addAll(result.data);
+        final result = await DonationRepository.getDonations(
+          page: _currentPage,
+          status: _statusFilter,
+        );
+        if (_disposed || version != _requestVersion) return;
+        if (refresh) {
+          _donations = result.data;
+        } else {
+          _donations.addAll(result.data);
+        }
+        _currentPage = result.currentPage + 1;
+        _lastPage = result.lastPage;
       }
-      _currentPage = result.currentPage + 1;
-      _lastPage = result.lastPage;
+    } on ApiException catch (e) {
+      if (_disposed || version != _requestVersion) return;
+      if (e.statusCode == 401 && !(await AuthStorage.hasToken())) {
+        _donations = [];
+        _currentPage = 2;
+        _lastPage = 1;
+      } else {
+        _historyError =
+            'Riwayat belum dapat dimuat. Periksa koneksi dan coba lagi.';
+      }
     } catch (_) {
       if (_disposed || version != _requestVersion) return;
       _historyError =
@@ -126,23 +223,38 @@ class DonationProvider extends ChangeNotifier {
     required int kategoriId,
     required int nominal,
     String? catatan,
+    String? nama,
+    String? whatsapp,
+    String? email,
   }) async {
     if (_creating || _disposed) return null;
     _creating = true;
     _createError = null;
     notifyListeners();
     try {
-      final result = await DonationRepository.createDonation(
-        kategoriId: kategoriId,
-        nominal: nominal,
-        catatan: catatan,
-      );
+      final hasToken = await AuthStorage.hasToken();
+      final result = hasToken
+          ? await DonationRepository.createDonation(
+              kategoriId: kategoriId,
+              nominal: nominal,
+              catatan: catatan,
+            )
+          : await DonationRepository.createGuestDonation(
+              nama: nama ?? '',
+              whatsapp: whatsapp ?? '',
+              email: email,
+              kategoriId: kategoriId,
+              nominal: nominal,
+              catatan: catatan,
+            );
       // Refresh summary and list
       loadSummary();
       loadDonations(refresh: true);
       return result;
     } catch (e) {
-      _createError = e.toString().replaceFirst('Exception: ', '');
+      _createError = e is ApiException
+          ? e.allErrors
+          : 'Tidak dapat terhubung ke server. Periksa koneksi dan coba lagi.';
       return null;
     } finally {
       _creating = false;

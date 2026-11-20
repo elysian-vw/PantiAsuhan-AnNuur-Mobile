@@ -48,10 +48,13 @@ void main() {
         'whatsapp': '081234567890',
         'email': 'ahmad@example.com',
         'jenis': 'tetap',
+        'status_verifikasi': 'disetujui',
       };
       final donor = DonaturModel.fromJson(donorJson);
       expect(donor.id, 5);
       expect(donor.jenis, 'tetap');
+      expect(donor.isTetap, isTrue);
+      expect(donor.statusVerifikasi, 'disetujui');
     });
   });
 

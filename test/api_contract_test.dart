@@ -152,6 +152,97 @@ void main() {
   });
 
   test(
+    'guest can create donation without login and track status via token',
+    () async {
+      const sampleToken =
+          'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2';
+      ApiClient.setClient(
+        MockClient((request) async {
+          expect(request.headers.containsKey('Authorization'), isFalse);
+          final path = request.url.path;
+          if (path.endsWith('/guest/donations') && request.method == 'POST') {
+            final payload = jsonDecode(request.body) as Map<String, dynamic>;
+            expect(payload['nama'], 'Budi Santoso');
+            expect(payload['whatsapp'], '081234567890');
+            return http.Response(
+              jsonEncode({
+                'message': 'Transaksi donasi berhasil dibuat.',
+                'data': {
+                  'id': 55,
+                  'kode': 'DON-GUEST-55',
+                  'guest_token': sampleToken,
+                  'nama_donatur': 'Budi Santoso',
+                  'whatsapp_donatur': '6281234567890',
+                  'nominal': '75000.00',
+                  'nominal_formatted': 'Rp 75.000',
+                  'status': 'Menunggu pembayaran',
+                  'donor_status': {
+                    'jenis': 'biasa',
+                    'status_verifikasi': 'none',
+                  },
+                },
+              }),
+              201,
+            );
+          }
+          if (path.endsWith('/guest/donations/$sampleToken/status')) {
+            return http.Response(
+              jsonEncode({
+                'donation_id': 55,
+                'kode': 'DON-GUEST-55',
+                'status': 'Berhasil',
+                'donor_status': {
+                  'jenis': 'biasa',
+                  'status_verifikasi': 'pending',
+                },
+              }),
+              200,
+            );
+          }
+          expect(path, endsWith('/guest/donations/$sampleToken'));
+          return http.Response(
+            jsonEncode({
+              'data': {
+                'id': 55,
+                'kode': 'DON-GUEST-55',
+                'guest_token': sampleToken,
+                'nama_donatur': 'Budi Santoso',
+                'whatsapp_donatur': '6281234567890',
+                'nominal': '75000.00',
+                'nominal_formatted': 'Rp 75.000',
+                'status': 'Berhasil',
+                'donor_status': {
+                  'jenis': 'biasa',
+                  'status_verifikasi': 'pending',
+                },
+              },
+            }),
+            200,
+          );
+        }),
+      );
+
+      final created = await DonationRepository.createGuestDonation(
+        nama: 'Budi Santoso',
+        whatsapp: '081234567890',
+        kategoriId: 1,
+        nominal: 75000,
+      );
+      expect((created['data'] as Map)['id'], 55);
+
+      final localList = await DonationRepository.getLocalGuestDonations();
+      expect(localList.single.guestToken, sampleToken);
+
+      final statusRes = await DonationRepository.getPaymentStatus(55);
+      expect(statusRes['status'], 'Berhasil');
+
+      final detail = await DonationRepository.getDonation(55);
+      expect(detail.isSuccess, isTrue);
+      expect(detail.donorStatusVerifikasi, 'pending');
+    },
+  );
+
+  test(
     'monthly summary and all expense pages use Laravel field names',
     () async {
       ApiClient.setClient(
@@ -208,6 +299,47 @@ void main() {
       expect(expenses.first.kategori, 'Pangan');
       expect(expenses.first.keterangan, 'Beras');
       expect(expenses.first.isPublic, false);
+    },
+  );
+
+  test(
+    'forgotPassword and nominalPresets match Laravel /api/v1 endpoints',
+    () async {
+      ApiClient.setClient(
+        MockClient((request) async {
+          if (request.url.path.endsWith('/auth/forgot-password')) {
+            expect(request.method, 'POST');
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            expect(body['email'], 'donor@example.test');
+            return http.Response(
+              jsonEncode({
+                'message':
+                    'Jika email terdaftar pada akun donatur aktif, tautan pemulihan akan diproses.',
+              }),
+              200,
+            );
+          }
+          expect(request.url.path, endsWith('/references/nominal-presets'));
+          expect(request.method, 'GET');
+          return http.Response(
+            jsonEncode({
+              'presets': [25000, 50000, 100000, 250000],
+              'minimum_nominal': 10000,
+              'currency': 'IDR',
+            }),
+            200,
+          );
+        }),
+      );
+
+      final forgotMsg = await AuthRepository.forgotPassword(
+        email: ' donor@example.test ',
+      );
+      expect(forgotMsg, contains('tautan pemulihan'));
+
+      final presetRes = await DonationRepository.getNominalPresets();
+      expect(presetRes.presets, [25000, 50000, 100000, 250000]);
+      expect(presetRes.minimumNominal, 10000);
     },
   );
 }

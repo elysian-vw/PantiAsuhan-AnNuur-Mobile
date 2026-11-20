@@ -24,6 +24,30 @@ class TransparencyRepository {
     return CashflowSummaryModel.fromJson(body);
   }
 
+  static Future<List<IncomeModel>> getIncomes({int? month, int? year}) async {
+    final query = <String, dynamic>{};
+    if (month != null) query['month'] = month;
+    if (year != null) query['year'] = year;
+    final incomes = <IncomeModel>[];
+    int page = 1;
+    int lastPage = 1;
+    do {
+      final body = await ApiClient.get(
+        '/transparency/incomes',
+        auth: true,
+        query: {...query, 'page': page, 'per_page': 100},
+      );
+      incomes.addAll(
+        (body['data'] as List).map(
+          (e) => IncomeModel.fromJson(e as Map<String, dynamic>),
+        ),
+      );
+      lastPage = body['last_page'] as int;
+      page++;
+    } while (page <= lastPage);
+    return incomes;
+  }
+
   static Future<List<ExpenseModel>> getExpenses({int? month, int? year}) async {
     final query = <String, dynamic>{};
     if (month != null) query['month'] = month;

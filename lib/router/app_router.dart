@@ -23,15 +23,21 @@ class AppRouter {
       initialLocation: '/',
       redirect: (context, state) {
         final status = authProvider.status;
-        final isAtSplash = state.matchedLocation == '/';
-        final isAtLogin = state.matchedLocation == '/login';
-        final isAtRegister = state.matchedLocation == '/register';
+        final location = state.matchedLocation;
+        final isAtSplash = location == '/';
+        final isAtLogin = location == '/login';
+        final isAtRegister = location == '/register';
+        final requiresAuth =
+            location == '/home/edit-profile' ||
+            location == '/home/change-password';
 
         if (status == AuthStatus.initial || status == AuthStatus.unavailable) {
           return isAtSplash ? null : '/';
         }
         if (status == AuthStatus.unauthenticated) {
-          return (isAtLogin || isAtRegister) ? null : '/login';
+          if (isAtSplash) return '/home';
+          if (requiresAuth) return '/login';
+          return null;
         }
         if (status == AuthStatus.authenticated) {
           if (isAtSplash || isAtLogin || isAtRegister) return '/home';
@@ -42,15 +48,77 @@ class AppRouter {
         GoRoute(path: '/', builder: (context, state) => const SplashScreen()),
         GoRoute(
           path: '/login',
-          builder: (context, state) => const LoginScreen(),
+          pageBuilder: (context, state) => CustomTransitionPage(
+            key: state.pageKey,
+            child: const LoginScreen(),
+            transitionDuration: const Duration(milliseconds: 300),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  final curved = CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutCubic,
+                  );
+                  return FadeTransition(
+                    opacity: curved,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, 0.04),
+                        end: Offset.zero,
+                      ).animate(curved),
+                      child: child,
+                    ),
+                  );
+                },
+          ),
         ),
         GoRoute(
           path: '/register',
-          builder: (context, state) => const RegisterScreen(),
+          pageBuilder: (context, state) => CustomTransitionPage(
+            key: state.pageKey,
+            child: const RegisterScreen(),
+            transitionDuration: const Duration(milliseconds: 300),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  final curved = CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutCubic,
+                  );
+                  return FadeTransition(
+                    opacity: curved,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, 0.04),
+                        end: Offset.zero,
+                      ).animate(curved),
+                      child: child,
+                    ),
+                  );
+                },
+          ),
         ),
         GoRoute(
           path: '/home',
-          builder: (context, state) => const MainScaffold(),
+          pageBuilder: (context, state) => CustomTransitionPage(
+            key: state.pageKey,
+            child: const MainScaffold(),
+            transitionDuration: const Duration(milliseconds: 320),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  final curved = CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutCubic,
+                  );
+                  return FadeTransition(
+                    opacity: curved,
+                    child: ScaleTransition(
+                      scale: Tween<double>(begin: 0.98, end: 1.0).animate(
+                        curved,
+                      ),
+                      child: child,
+                    ),
+                  );
+                },
+          ),
           routes: [
             GoRoute(
               path: 'donate',
