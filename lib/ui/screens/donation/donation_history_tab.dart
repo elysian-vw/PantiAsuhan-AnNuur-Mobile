@@ -45,10 +45,9 @@ class _DonationHistoryTabState extends State<DonationHistoryTab> {
     final summary = donation.summary;
     final filteredList = donation.donations;
     final isGuest = !auth.isAuthenticated;
-    final hasSuccessDonation = (summary?.countBerhasil ?? 0) > 0;
-    final isApprovedPermanent = filteredList.any(
-      (d) => d.donorJenis == 'tetap' || d.donorStatusVerifikasi == 'disetujui',
-    );
+    final isApprovedPermanent = donation.isGuestApprovedPermanent;
+    final isRejectedVerification = donation.isGuestVerificationRejected;
+    final isPendingVerification = donation.isGuestVerificationPending;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -81,14 +80,18 @@ class _DonationHistoryTabState extends State<DonationHistoryTab> {
                 decoration: BoxDecoration(
                   color: isApprovedPermanent
                       ? AppColors.success.withValues(alpha: 0.1)
-                      : hasSuccessDonation
+                      : isRejectedVerification
+                      ? AppColors.error.withValues(alpha: 0.1)
+                      : isPendingVerification
                       ? AppColors.warning.withValues(alpha: 0.12)
                       : AppColors.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: isApprovedPermanent
                         ? AppColors.success.withValues(alpha: 0.35)
-                        : hasSuccessDonation
+                        : isRejectedVerification
+                        ? AppColors.error.withValues(alpha: 0.35)
+                        : isPendingVerification
                         ? AppColors.warning.withValues(alpha: 0.4)
                         : AppColors.primary.withValues(alpha: 0.25),
                   ),
@@ -101,13 +104,17 @@ class _DonationHistoryTabState extends State<DonationHistoryTab> {
                         Icon(
                           isApprovedPermanent
                               ? Icons.verified_rounded
-                              : hasSuccessDonation
+                              : isRejectedVerification
+                              ? Icons.cancel_outlined
+                              : isPendingVerification
                               ? Icons.hourglass_top_rounded
                               : Icons.info_outline_rounded,
                           size: 18,
                           color: isApprovedPermanent
                               ? AppColors.success
-                              : hasSuccessDonation
+                              : isRejectedVerification
+                              ? AppColors.error
+                              : isPendingVerification
                               ? AppColors.warning
                               : AppColors.primary,
                         ),
@@ -116,13 +123,17 @@ class _DonationHistoryTabState extends State<DonationHistoryTab> {
                           child: Text(
                             isApprovedPermanent
                                 ? 'Diverifikasi sebagai Donatur Tetap'
-                                : hasSuccessDonation
+                                : isRejectedVerification
+                                ? 'Pengajuan Donatur Tetap Belum Disetujui'
+                                : isPendingVerification
                                 ? 'Menunggu Verifikasi Pengurus (Donatur Tetap)'
                                 : 'Status: Donatur Biasa (Tanpa Login)',
                             style: AppTextStyles.labelSmall.copyWith(
                               fontWeight: FontWeight.w700,
                               color: isApprovedPermanent
                                   ? AppColors.success
+                                  : isRejectedVerification
+                                  ? AppColors.error
                                   : AppColors.onSurface,
                             ),
                           ),
@@ -133,7 +144,9 @@ class _DonationHistoryTabState extends State<DonationHistoryTab> {
                     Text(
                       isApprovedPermanent
                           ? 'Riwayat donasi Anda telah diverifikasi oleh pengurus. Silakan masuk ke akun Donatur Tetap Anda.'
-                          : hasSuccessDonation
+                          : isRejectedVerification
+                          ? 'Pengajuan verifikasi sebelumnya belum disetujui pengurus. Anda tetap dapat berdonasi tanpa login atau menghubungi pengurus.'
+                          : isPendingVerification
                           ? 'Riwayat donasi berhasil Anda sudah masuk antrean verifikasi pengurus untuk ditetapkan menjadi Donatur Tetap.'
                           : 'Anda dapat berdonasi tanpa login. Setelah donasi berhasil, status Donatur Biasa akan diajukan ke pengurus untuk diverifikasi menjadi Donatur Tetap.',
                       style: AppTextStyles.caption.copyWith(height: 1.4),
@@ -387,17 +400,28 @@ class _DonationHistoryTabState extends State<DonationHistoryTab> {
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.end,
                                       children: [
-                                        TextButton.icon(
-                                          onPressed: () => openDonationPayment(
-                                            context,
-                                            d.id,
-                                          ),
-                                          icon: const Icon(
-                                            Icons.payment_rounded,
-                                            size: 16,
-                                          ),
-                                          label: const Text(
-                                            'Bayar Sekarang via Midtrans',
+                                        Flexible(
+                                          child: TextButton(
+                                            onPressed: () =>
+                                                openDonationPayment(
+                                                  context,
+                                                  d.id,
+                                                ),
+                                            child: const Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Icons.payment_rounded,
+                                                  size: 16,
+                                                ),
+                                                SizedBox(width: 6),
+                                                Flexible(
+                                                  child: Text(
+                                                    'Bayar Sekarang via Midtrans',
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -416,9 +440,13 @@ class _DonationHistoryTabState extends State<DonationHistoryTab> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/home/donate'),
-        backgroundColor: AppColors.primary,
-        icon: const Icon(Icons.favorite_rounded, color: Colors.white),
-        label: const Text('Donasi Baru', style: TextStyle(color: Colors.white)),
+        backgroundColor: AppColors.brandGreen,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.favorite_rounded),
+        label: const Text(
+          'Donasi Baru',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
       ),
     );
   }

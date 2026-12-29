@@ -28,7 +28,10 @@ class ProfileTab extends StatelessWidget {
               Navigator.pop(ctx);
               context.read<AuthProvider>().logout();
             },
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: Colors.white,
+            ),
             child: const Text('Keluar'),
           ),
         ],
@@ -76,14 +79,10 @@ class ProfileTab extends StatelessWidget {
     final donor = auth.donor;
 
     if (!auth.isAuthenticated) {
-      final hasSuccess = (donation.summary?.countBerhasil ?? 0) > 0;
-      final isApproved = donation.donations.any(
-        (d) =>
-            d.donorJenis == 'tetap' || d.donorStatusVerifikasi == 'disetujui',
-      );
-      final latestGuest = donation.donations.isNotEmpty
-          ? donation.donations.first
-          : null;
+      final isApproved = donation.isGuestApprovedPermanent;
+      final isRejected = donation.isGuestVerificationRejected;
+      final isPending = donation.isGuestVerificationPending;
+      final latestGuest = donation.latestGuestDonation;
 
       return Scaffold(
         backgroundColor: AppColors.background,
@@ -103,11 +102,15 @@ class ProfileTab extends StatelessWidget {
                 child: Column(
                   children: [
                     Container(
-                      width: 72,
-                      height: 72,
-                      decoration: const BoxDecoration(
+                      width: 74,
+                      height: 74,
+                      decoration: BoxDecoration(
                         color: AppColors.primary,
                         shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.goldBright,
+                          width: 2.5,
+                        ),
                       ),
                       child: const Center(
                         child: Icon(
@@ -138,7 +141,9 @@ class ProfileTab extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: isApproved
                             ? AppColors.success.withValues(alpha: 0.1)
-                            : hasSuccess
+                            : isRejected
+                            ? AppColors.error.withValues(alpha: 0.1)
+                            : isPending
                             ? AppColors.warning.withValues(alpha: 0.15)
                             : AppColors.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
@@ -149,13 +154,17 @@ class ProfileTab extends StatelessWidget {
                           Icon(
                             isApproved
                                 ? Icons.verified_rounded
-                                : hasSuccess
+                                : isRejected
+                                ? Icons.cancel_outlined
+                                : isPending
                                 ? Icons.hourglass_top_rounded
                                 : Icons.person_outline_rounded,
                             size: 16,
                             color: isApproved
                                 ? AppColors.success
-                                : hasSuccess
+                                : isRejected
+                                ? AppColors.error
+                                : isPending
                                 ? AppColors.warning
                                 : AppColors.primary,
                           ),
@@ -164,12 +173,16 @@ class ProfileTab extends StatelessWidget {
                             child: Text(
                               isApproved
                                   ? 'Donatur Tetap (Diverifikasi Pengurus)'
-                                  : hasSuccess
+                                  : isRejected
+                                  ? 'Pengajuan Donatur Tetap Ditolak'
+                                  : isPending
                                   ? 'Donatur Biasa · Menunggu Verifikasi Pengurus'
                                   : 'Donatur Biasa (Tanpa Login)',
                               style: AppTextStyles.labelSmall.copyWith(
                                 color: isApproved
                                     ? AppColors.success
+                                    : isRejected
+                                    ? AppColors.error
                                     : AppColors.primary,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -180,7 +193,11 @@ class ProfileTab extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      hasSuccess
+                      isApproved
+                          ? 'Riwayat donasi Anda telah diverifikasi oleh pengurus sebagai Donatur Tetap. Silakan masuk menggunakan akun Donatur Tetap Anda.'
+                          : isRejected
+                          ? 'Pengajuan akun Donatur Tetap Anda belum dapat disetujui oleh pengurus. Anda tetap dapat berdonasi tanpa login atau menghubungi pengurus panti.'
+                          : isPending
                           ? 'Anda telah berdonasi melalui perangkat ini. Perubahan status dari Donatur Biasa menjadi Donatur Tetap ditetapkan melalui verifikasi pengurus panti berdasarkan riwayat donasi Anda.'
                           : 'Anda dapat langsung menyalurkan donasi tanpa login terlebih dahulu. Setelah berdonasi, riwayat donasi Anda akan diverifikasi oleh pengurus untuk ditetapkan menjadi Donatur Tetap.',
                       textAlign: TextAlign.center,
@@ -192,28 +209,53 @@ class ProfileTab extends StatelessWidget {
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton.icon(
+                child: ElevatedButton(
                   onPressed: () => context.push('/home/donate'),
-                  icon: const Icon(Icons.favorite_rounded, color: Colors.white),
-                  label: const Text('Salurkan Donasi Tanpa Login'),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.favorite_rounded),
+                      SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          'Salurkan Donasi Tanpa Login',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
-                child: OutlinedButton.icon(
+                child: OutlinedButton(
                   onPressed: () => context.push('/login'),
-                  icon: const Icon(Icons.login_rounded),
-                  label: const Text('Masuk Akun Donatur Tetap'),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.login_rounded),
+                      SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          'Masuk Akun Donatur Tetap',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
+              Material(
+                color: AppColors.surface,
+                shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.divider),
+                  side: const BorderSide(color: AppColors.divider),
                 ),
+                clipBehavior: Clip.antiAlias,
                 child: Column(
                   children: [
                     ListTile(
@@ -267,11 +309,15 @@ class ProfileTab extends StatelessWidget {
               child: Column(
                 children: [
                   Container(
-                    width: 72,
-                    height: 72,
+                    width: 74,
+                    height: 74,
                     decoration: BoxDecoration(
                       color: AppColors.primary,
                       shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.goldBright,
+                        width: 2.5,
+                      ),
                     ),
                     child: Center(
                       child: Text(
@@ -307,8 +353,8 @@ class ProfileTab extends StatelessWidget {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
+                      color: AppColors.brandGreen.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(999),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -316,13 +362,13 @@ class ProfileTab extends StatelessWidget {
                         const Icon(
                           Icons.verified_rounded,
                           size: 16,
-                          color: AppColors.primary,
+                          color: AppColors.brandGreen,
                         ),
                         const SizedBox(width: 6),
                         Text(
                           'Donatur Tetap Terverifikasi',
                           style: AppTextStyles.labelSmall.copyWith(
-                            color: AppColors.primary,
+                            color: AppColors.brandGreen,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -335,12 +381,13 @@ class ProfileTab extends StatelessWidget {
             const SizedBox(height: 20),
 
             // Settings Menu
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
+            Material(
+              color: AppColors.surface,
+              shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.divider),
+                side: const BorderSide(color: AppColors.divider),
               ),
+              clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
                   ListTile(

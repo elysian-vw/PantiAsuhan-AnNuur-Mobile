@@ -199,10 +199,10 @@ class _CreateDonationScreenState extends State<CreateDonationScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppColors.info.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.25),
+                      color: AppColors.info.withValues(alpha: 0.25),
                     ),
                   ),
                   child: Row(
@@ -210,7 +210,7 @@ class _CreateDonationScreenState extends State<CreateDonationScreen> {
                     children: [
                       const Icon(
                         Icons.volunteer_activism_outlined,
-                        color: AppColors.primary,
+                        color: AppColors.info,
                         size: 20,
                       ),
                       const SizedBox(width: 10),
@@ -350,17 +350,17 @@ class _CreateDonationScreenState extends State<CreateDonationScreen> {
                 children: donation.nominalPresets.map((nominal) {
                   final isSelected = _selectedPreset == nominal;
                   return InkWell(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                     onTap: () => _onSelectPreset(nominal),
                     child: Container(
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.primary.withValues(alpha: 0.1)
+                            ? AppColors.brandGreen.withValues(alpha: 0.1)
                             : AppColors.surface,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: isSelected
-                              ? AppColors.primary
+                              ? AppColors.brandGreen
                               : AppColors.outline,
                           width: isSelected ? 2 : 1,
                         ),

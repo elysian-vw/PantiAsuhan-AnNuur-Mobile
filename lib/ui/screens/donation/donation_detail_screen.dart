@@ -45,9 +45,7 @@ class _DonationDetailScreenState extends State<DonationDetailScreen> {
       });
     } catch (e) {
       setState(() {
-        _error = e is ApiException
-            ? e.message
-            : 'Detail donasi belum dapat dimuat. Periksa koneksi ke server dan coba lagi.';
+        _error = e is ApiException ? e.message : 'Detail donasi belum dapat dimuat. Periksa koneksi ke server dan coba lagi.';
         _loading = false;
       });
     }
@@ -292,14 +290,14 @@ class _DonationDetailScreenState extends State<DonationDetailScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.08),
+                        color: AppColors.info.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         'Riwayat donasi ini telah masuk antrean verifikasi pengurus untuk perubahan status menjadi Donatur Tetap.',
                         textAlign: TextAlign.center,
                         style: AppTextStyles.caption.copyWith(
-                          color: AppColors.primary,
+                          color: AppColors.info,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -363,28 +361,52 @@ class _DonationDetailScreenState extends State<DonationDetailScreen> {
             if (d.canPay) ...[
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton.icon(
+                child: ElevatedButton(
                   onPressed: () => openDonationPayment(context, d.id),
-                  icon: const Icon(Icons.payment_rounded, color: Colors.white),
-                  label: const Text('Lanjutkan Pembayaran via Midtrans'),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.payment_rounded),
+                      SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          'Lanjutkan Pembayaran via Midtrans',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
             ],
             SizedBox(
               width: double.infinity,
-              child: OutlinedButton.icon(
+              child: OutlinedButton(
                 onPressed: (_checkingStatus || _cancelling)
                     ? null
                     : _checkPaymentStatus,
-                icon: _checkingStatus
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.sync_rounded),
-                label: const Text('Periksa Status Pembayaran Terkini'),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _checkingStatus
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.sync_rounded),
+                    const SizedBox(width: 10),
+                    const Flexible(
+                      child: Text(
+                        'Periksa Status Pembayaran Terkini',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 12),

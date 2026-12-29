@@ -52,7 +52,7 @@ Folder ini berada di luar repository Git web; cadangkan/versioning secara terpis
 
 Periksa `android/hs_err_pid*.log`. Pesan `There is insufficient memory` menunjukkan
 Java kehabisan memori sistem. Konfigurasi `android/gradle.properties` membatasi
-heap Gradle menjadi 768 MB, satu worker, dan kompilasi Kotlin dalam proses Gradle
+heap Gradle menjadi 640 MB (Metaspace 512 MB), satu worker, dan kompilasi Kotlin dalam proses Gradle
 agar kebutuhan memori lebih kecil pada komputer dengan RAM 6 GB.
 
 Tutup aplikasi berat yang tidak diperlukan, lalu ulangi `flutter run`.

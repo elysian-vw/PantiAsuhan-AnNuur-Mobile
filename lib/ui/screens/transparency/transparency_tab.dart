@@ -142,8 +142,14 @@ class TransparencyTab extends StatelessWidget {
               children: [
                 Icon(icon, size: 16, color: color),
                 const SizedBox(width: 4),
-                Text(label, style: AppTextStyles.caption),
-                const Spacer(),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: AppTextStyles.caption,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 4),
                 Icon(
                   selected
                       ? Icons.visibility_rounded
@@ -276,7 +282,7 @@ class TransparencyTab extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(999),
                   border: Border.all(color: AppColors.divider),
                 ),
                 child: Row(
@@ -286,22 +292,28 @@ class TransparencyTab extends StatelessWidget {
                       icon: const Icon(Icons.arrow_back_ios_rounded, size: 18),
                       onPressed: () => transparency.prevMonth(),
                     ),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.calendar_month_rounded,
-                          size: 18,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          Formatters.monthYear(
-                            transparency.selectedMonth,
-                            transparency.selectedYear,
+                    Expanded(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.calendar_month_rounded,
+                            size: 18,
+                            color: AppColors.brandGreen,
                           ),
-                          style: AppTextStyles.titleMedium,
-                        ),
-                      ],
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              Formatters.monthYear(
+                                transparency.selectedMonth,
+                                transparency.selectedYear,
+                              ),
+                              style: AppTextStyles.titleMedium,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     IconButton(
                       icon: const Icon(
@@ -325,34 +337,52 @@ class TransparencyTab extends StatelessWidget {
                 // Saldo Card
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(22),
                   decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(16),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppColors.gradientStart, AppColors.gradientEnd],
+                    ),
+                    borderRadius: BorderRadius.circular(22),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Saldo Akhir Kas Panti',
-                        style: AppTextStyles.caption.copyWith(
-                          color: Colors.white.withValues(alpha: 0.8),
-                        ),
+                      Row(
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: const BoxDecoration(
+                              color: AppColors.goldBright,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Saldo Akhir Kas Panti',
+                            style: AppTextStyles.caption.copyWith(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       Text(
                         cashflow.saldoFormatted,
                         style: AppTextStyles.displayLarge.copyWith(
                           color: Colors.white,
-                          fontSize: 26,
+                          fontSize: 27,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       Text(
                         'Ringkasan donasi masuk dan penggunaan dana panti pada bulan ini.',
                         style: AppTextStyles.caption.copyWith(
-                          color: Colors.white.withValues(alpha: 0.75),
-                          fontSize: 11,
+                          color: Colors.white.withValues(alpha: 0.78),
+                          fontSize: 11.5,
                         ),
                       ),
                     ],
@@ -479,21 +509,27 @@ class TransparencyTab extends StatelessWidget {
                           const SizedBox(height: 12),
                           const Divider(),
                           const SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 8,
                             children: [
                               Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   const Icon(
                                     Icons.verified_outlined,
                                     size: 14,
-                                    color: AppColors.primary,
+                                    color: AppColors.brandGreen,
                                   ),
                                   const SizedBox(width: 4),
-                                  Text(
-                                    'Nota/Kwitansi Terlampir',
-                                    style: AppTextStyles.labelSmall.copyWith(
-                                      color: AppColors.primary,
+                                  Flexible(
+                                    child: Text(
+                                      'Nota/Kwitansi Terlampir',
+                                      style: AppTextStyles.labelSmall.copyWith(
+                                        color: AppColors.brandGreen,
+                                      ),
                                     ),
                                   ),
                                 ],

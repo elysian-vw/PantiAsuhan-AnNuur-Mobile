@@ -13,18 +13,31 @@ class SplashScreen extends StatelessWidget {
     final auth = context.watch<AuthProvider?>();
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(color: AppColors.primary),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppColors.gradientStart,
+              AppColors.gradientEnd,
+              AppColors.brandGreen,
+            ],
+          ),
+        ),
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Logo placeholder
               Container(
-                width: 88,
-                height: 88,
+                width: 92,
+                height: 92,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
+                  color: AppColors.brandGreen,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: AppColors.goldBright.withValues(alpha: 0.65),
+                    width: 1.5,
+                  ),
                 ),
                 child: const Icon(
                   Icons.volunteer_activism_rounded,
@@ -54,19 +67,21 @@ class SplashScreen extends StatelessWidget {
                     style: const TextStyle(color: Colors.white),
                   ),
                 ),
-                TextButton(
+                const SizedBox(height: 8),
+                ElevatedButton(
                   onPressed: auth.initialize,
-                  child: const Text(
-                    'Coba lagi',
-                    style: TextStyle(color: Colors.white),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppColors.primary,
                   ),
+                  child: const Text('Coba lagi'),
                 ),
               ] else
                 const SizedBox(
                   width: 28,
                   height: 28,
                   child: CircularProgressIndicator(
-                    color: Colors.white,
+                    color: AppColors.goldBright,
                     strokeWidth: 2.5,
                   ),
                 ),

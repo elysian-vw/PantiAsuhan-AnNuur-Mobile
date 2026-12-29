@@ -55,42 +55,135 @@ class _HomeTabState extends State<HomeTab> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('An-Nuur 2', style: AppTextStyles.titleLarge),
+        title: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: AppColors.brandGreen,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppColors.goldBright.withValues(alpha: 0.65),
+                  width: 1.2,
+                ),
+              ),
+              alignment: Alignment.center,
+              child: const Text(
+                'ن',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'An-Nuur 2',
+                style: AppTextStyles.titleLarge,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 24),
-            child: Text(
-              'KOTA KEDIRI',
-              style: AppTextStyles.labelSmall.copyWith(letterSpacing: 1.5),
+            padding: const EdgeInsets.only(right: 20),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: AppColors.divider),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: AppColors.gold,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'KOTA KEDIRI',
+                    style: AppTextStyles.labelSmall.copyWith(
+                      fontSize: 10,
+                      letterSpacing: 1.1,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
       ),
       body: RefreshIndicator(
+        color: AppColors.brandGreen,
         onRefresh: _loadData,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Assalamu’alaikum,', style: AppTextStyles.bodyMedium),
-              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: const BoxDecoration(
+                      color: AppColors.gold,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Assalamu’alaikum,',
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: AppColors.brandGreen,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
               Text(donorName, style: AppTextStyles.displayLarge),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               Text(
                 'Terima kasih telah menjadi bagian dari keluarga An-Nuur.',
                 style: AppTextStyles.bodyMedium.copyWith(
                   color: AppColors.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 22),
+
+              // Hero Donation Card (Midnight Mirage -> Nuit Blanche + crisp white CTA button)
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(12),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.gradientStart, AppColors.gradientEnd],
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.16),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,10 +191,10 @@ class _HomeTabState extends State<HomeTab> {
                     Text(
                       'Donasi yang telah tersalurkan',
                       style: AppTextStyles.bodyMedium.copyWith(
-                        color: Colors.white.withValues(alpha: .8),
+                        color: Colors.white.withValues(alpha: 0.8),
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Text(
                       donation.summary?.totalNominalFormatted ?? '—',
                       style: AppTextStyles.displayLarge.copyWith(
@@ -109,24 +202,39 @@ class _HomeTabState extends State<HomeTab> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      donation.summaryLoading
-                          ? 'Memuat ringkasan…'
-                          : donation.summary == null
-                          ? 'Ringkasan belum tersedia'
-                          : '${donation.summary!.countBerhasil} donasi berhasil',
-                      style: AppTextStyles.caption.copyWith(
-                        color: Colors.white.withValues(alpha: .8),
-                      ),
+                    Row(
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(
+                            color: AppColors.goldBright,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            donation.summaryLoading
+                                ? 'Memuat ringkasan…'
+                                : donation.summary == null
+                                ? 'Ringkasan belum tersedia'
+                                : '${donation.summary!.countBerhasil} donasi berhasil',
+                            style: AppTextStyles.caption.copyWith(
+                              color: Colors.white.withValues(alpha: 0.86),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: () => context.push('/home/donate'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.background,
-                          foregroundColor: AppColors.primaryDark,
+                          backgroundColor: Colors.white,
+                          foregroundColor: AppColors.primary,
                         ),
                         child: const Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -141,95 +249,133 @@ class _HomeTabState extends State<HomeTab> {
                   ],
                 ),
               ),
-              const SizedBox(height: 28),
-              _SectionHeading(
-                title: 'Kas panti',
-                action: 'Lihat laporan',
-                onTap: widget.onNavigateToTransparency,
-              ),
-              Text(
-                Formatters.monthYear(
-                  transparency.selectedMonth,
-                  transparency.selectedYear,
+              const SizedBox(height: 24),
+
+              // Kas Panti Summary Card
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.divider),
                 ),
-                style: AppTextStyles.caption,
-              ),
-              const SizedBox(height: 18),
-              if (cashflow != null) ...[
-                if (cashflow.isProvisional)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(cashflow.calculationNotice),
-                  ),
-                Text('Saldo berjalan', style: AppTextStyles.bodyMedium),
-                const SizedBox(height: 4),
-                Text(
-                  cashflow.saldoFormatted,
-                  style: AppTextStyles.headlineMedium,
-                ),
-                const SizedBox(height: 20),
-                const Divider(),
-                const SizedBox(height: 16),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final values = [
-                      _CashValue(
-                        label: 'Pemasukan',
-                        value: cashflow.totalPemasukanFormatted,
-                        icon: Icons.south_west,
-                        color: AppColors.primary,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _SectionHeading(
+                      title: 'Kas panti',
+                      action: 'Lihat laporan',
+                      onTap: widget.onNavigateToTransparency,
+                    ),
+                    Text(
+                      Formatters.monthYear(
+                        transparency.selectedMonth,
+                        transparency.selectedYear,
                       ),
-                      _CashValue(
-                        label: 'Pengeluaran',
-                        value: cashflow.totalPengeluaranFormatted,
-                        icon: Icons.north_east,
-                        color: AppColors.onSurfaceVariant,
+                      style: AppTextStyles.caption,
+                    ),
+                    const SizedBox(height: 16),
+                    if (cashflow != null) ...[
+                      if (cashflow.isProvisional)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.info.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            cashflow.calculationNotice,
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.primary,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      Text('Saldo berjalan', style: AppTextStyles.labelSmall),
+                      const SizedBox(height: 4),
+                      Text(
+                        cashflow.saldoFormatted,
+                        style: AppTextStyles.headlineMedium,
                       ),
-                    ];
-                    if (constraints.maxWidth < 340 ||
-                        MediaQuery.textScalerOf(context).scale(14) > 19) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          values[0],
-                          const SizedBox(height: 16),
-                          values[1],
-                        ],
-                      );
-                    }
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: values[0]),
-                        const SizedBox(width: 16),
-                        Expanded(child: values[1]),
-                      ],
-                    );
-                  },
+                      const SizedBox(height: 16),
+                      const Divider(),
+                      const SizedBox(height: 14),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final values = [
+                            _CashValue(
+                              label: 'Pemasukan',
+                              value: cashflow.totalPemasukanFormatted,
+                              icon: Icons.south_west_rounded,
+                              color: AppColors.brandGreen,
+                            ),
+                            _CashValue(
+                              label: 'Pengeluaran',
+                              value: cashflow.totalPengeluaranFormatted,
+                              icon: Icons.north_east_rounded,
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ];
+                          if (constraints.maxWidth < 340 ||
+                              MediaQuery.textScalerOf(context).scale(14) > 19) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                values[0],
+                                const SizedBox(height: 14),
+                                values[1],
+                              ],
+                            );
+                          }
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: values[0]),
+                              const SizedBox(width: 16),
+                              Expanded(child: values[1]),
+                            ],
+                          );
+                        },
+                      ),
+                    ] else if (transparency.loading)
+                      const LinearProgressIndicator(
+                        minHeight: 3,
+                        color: AppColors.brandGreen,
+                      )
+                    else
+                      Text(
+                        'Laporan belum dapat ditampilkan. Tarik ke bawah untuk memuat ulang.',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
                 ),
-              ] else if (transparency.loading)
-                const LinearProgressIndicator(minHeight: 2)
-              else
-                Text(
-                  'Laporan belum dapat ditampilkan. Tarik ke bawah untuk memuat ulang.',
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-              const SizedBox(height: 28),
-              const Divider(),
-              const SizedBox(height: 16),
+              ),
+              const SizedBox(height: 24),
+
               _SectionHeading(
                 title: 'Donasi terakhir',
                 action: 'Lihat semua',
                 onTap: widget.onNavigateToHistory,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               if (donation.donationsLoading)
-                const LinearProgressIndicator(minHeight: 2)
+                const LinearProgressIndicator(
+                  minHeight: 3,
+                  color: AppColors.brandGreen,
+                )
               else if (donation.donations.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.divider),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -254,52 +400,89 @@ class _HomeTabState extends State<HomeTab> {
                       : d.isPending
                       ? AppColors.warning
                       : AppColors.error;
-                  return InkWell(
-                    onTap: () => context.push('/home/donation/${d.id}'),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      decoration: const BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(color: AppColors.divider),
-                        ),
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Material(
+                      color: AppColors.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        side: const BorderSide(color: AppColors.divider),
                       ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  d.nominalFormatted,
-                                  style: AppTextStyles.titleMedium,
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => context.push('/home/donation/${d.id}'),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: color.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
-                                const SizedBox(height: 6),
-                                Wrap(
-                                  spacing: 12,
-                                  runSpacing: 6,
+                                child: Icon(
+                                  d.isSuccess
+                                      ? Icons.check_rounded
+                                      : d.isPending
+                                      ? Icons.schedule_rounded
+                                      : Icons.close_rounded,
+                                  color: color,
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '${d.kategori?.nama ?? "Umum"} · ${Formatters.dateShort(d.createdAt)}',
-                                      style: AppTextStyles.caption,
+                                      d.nominalFormatted,
+                                      style: AppTextStyles.titleMedium,
                                     ),
-                                    Text(
-                                      Formatters.donationStatus(d.status),
-                                      style: AppTextStyles.labelSmall.copyWith(
-                                        color: color,
-                                      ),
+                                    const SizedBox(height: 4),
+                                    Wrap(
+                                      spacing: 10,
+                                      runSpacing: 4,
+                                      children: [
+                                        Text(
+                                          '${d.kategori?.nama ?? "Umum"} · ${Formatters.dateShort(d.createdAt)}',
+                                          style: AppTextStyles.caption,
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: color.withValues(alpha: 0.1),
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            Formatters.donationStatus(d.status),
+                                            style: AppTextStyles.labelSmall
+                                                .copyWith(
+                                                  fontSize: 11,
+                                                  color: color,
+                                                ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),
-                              ],
-                            ),
+                              ),
+                              const Icon(
+                                Icons.chevron_right_rounded,
+                                color: AppColors.onSurfaceVariant,
+                                size: 20,
+                              ),
+                            ],
                           ),
-                          const Icon(
-                            Icons.chevron_right_rounded,
-                            color: AppColors.onSurfaceVariant,
-                            size: 20,
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   );

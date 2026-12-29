@@ -58,17 +58,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
         context: context,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: const Row(
             children: [
               Icon(Icons.hourglass_top_rounded, color: AppColors.primary),
               SizedBox(width: 8),
-              Text('Pendaftaran Diajukan'),
+              Expanded(child: Text('Pendaftaran Diajukan')),
             ],
           ),
           content: Text(
-            res['message'] ??
-                'Data Anda telah diterima. Akun akan ditinjau dan diaktifkan oleh pengurus panti asuhan.',
+            res['message'] ?? 'Data Anda telah diterima. Akun akan ditinjau dan diaktifkan oleh pengurus panti asuhan.',
           ),
           actions: [
             ElevatedButton(
@@ -110,11 +111,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   decoration: BoxDecoration(
                     color: AppColors.error.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: AppColors.error.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Text(
                     _error!,
-                    style: AppTextStyles.caption.copyWith(color: AppColors.error, fontWeight: FontWeight.w600),
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.error,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -123,8 +129,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 6),
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(hintText: 'Contoh: H. Ahmad Fauzi', prefixIcon: Icon(Icons.person_outline)),
-                validator: (v) => v == null || v.trim().isEmpty ? 'Nama wajib diisi' : null,
+                decoration: const InputDecoration(
+                  hintText: 'Contoh: H. Ahmad Fauzi',
+                  prefixIcon: Icon(Icons.person_outline),
+                ),
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? 'Nama wajib diisi' : null,
               ),
               const SizedBox(height: 16),
               Text('Nomor WhatsApp', style: AppTextStyles.labelLarge),
@@ -132,8 +142,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
               TextFormField(
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(hintText: '081234567890', prefixIcon: Icon(Icons.phone_outlined)),
-                validator: (v) => v == null || v.trim().isEmpty ? 'Nomor WhatsApp wajib diisi' : null,
+                decoration: const InputDecoration(
+                  hintText: '081234567890',
+                  prefixIcon: Icon(Icons.phone_outlined),
+                ),
+                validator: (v) => v == null || v.trim().isEmpty
+                    ? 'Nomor WhatsApp wajib diisi'
+                    : null,
               ),
               const SizedBox(height: 16),
               Text('Email Aktif', style: AppTextStyles.labelLarge),
@@ -141,8 +156,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
               TextFormField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(hintText: 'email@anda.com', prefixIcon: Icon(Icons.email_outlined)),
-                validator: (v) => v == null || !v.contains('@') ? 'Format email tidak valid' : null,
+                decoration: const InputDecoration(
+                  hintText: 'email@anda.com',
+                  prefixIcon: Icon(Icons.email_outlined),
+                ),
+                validator: (v) => v == null || !v.contains('@')
+                    ? 'Format email tidak valid'
+                    : null,
               ),
               const SizedBox(height: 16),
               Text('Kata Sandi', style: AppTextStyles.labelLarge),
@@ -154,11 +174,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   hintText: 'Minimal 8 karakter',
                   prefixIcon: const Icon(Icons.lock_outline),
                   suffixIcon: IconButton(
-                    icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
                   ),
                 ),
-                validator: (v) => v == null || v.length < 8 ? 'Minimal 8 karakter' : null,
+                validator: (v) =>
+                    v == null || v.length < 8 ? 'Minimal 8 karakter' : null,
               ),
               const SizedBox(height: 16),
               Text('Konfirmasi Kata Sandi', style: AppTextStyles.labelLarge),
@@ -166,14 +192,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
               TextFormField(
                 controller: _confirmPasswordController,
                 obscureText: _obscurePassword,
-                decoration: const InputDecoration(hintText: 'Ulangi kata sandi', prefixIcon: Icon(Icons.lock_reset)),
-                validator: (v) => v != _passwordController.text ? 'Konfirmasi kata sandi tidak cocok' : null,
+                decoration: const InputDecoration(
+                  hintText: 'Ulangi kata sandi',
+                  prefixIcon: Icon(Icons.lock_reset),
+                ),
+                validator: (v) => v != _passwordController.text
+                    ? 'Konfirmasi kata sandi tidak cocok'
+                    : null,
               ),
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: _isLoading ? null : _handleRegister,
                 child: _isLoading
-                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
                     : const Text('Ajukan Pendaftaran'),
               ),
             ],

@@ -17,6 +17,7 @@ class DonationProvider extends ChangeNotifier {
 
   // Donation history
   List<DonationModel> _donations = [];
+  List<DonationModel> _allGuestDonations = [];
   bool _donationsLoading = false;
   int _currentPage = 1;
   int _lastPage = 1;
@@ -40,6 +41,18 @@ class DonationProvider extends ChangeNotifier {
   List<int> get nominalPresets => _nominalPresets;
   int get minimumNominal => _minimumNominal;
   List<DonationModel> get donations => _donations;
+  DonationModel? get latestGuestDonation =>
+      _allGuestDonations.isNotEmpty ? _allGuestDonations.first : null;
+  bool get isGuestApprovedPermanent =>
+      _allGuestDonations.any((d) => d.donorStatusVerifikasi == 'disetujui');
+  bool get isGuestVerificationRejected =>
+      !isGuestApprovedPermanent &&
+      _allGuestDonations.any((d) => d.donorStatusVerifikasi == 'ditolak');
+  bool get isGuestVerificationPending =>
+      !isGuestApprovedPermanent &&
+      !isGuestVerificationRejected &&
+      (_allGuestDonations.any((d) => d.donorStatusVerifikasi == 'pending') ||
+          (_summary?.countBerhasil ?? 0) > 0);
   bool get donationsLoading => _donationsLoading;
   bool get loadingMore => _loadingMore;
   bool get hasMore => _currentPage <= _lastPage;
@@ -102,6 +115,7 @@ class DonationProvider extends ChangeNotifier {
       final localList = hasToken
           ? const <DonationModel>[]
           : await DonationRepository.getLocalGuestDonations();
+      _allGuestDonations = localList;
       if (!hasToken && localList.isNotEmpty) {
         int countBerhasil = 0;
         int countMenunggu = 0;
@@ -171,6 +185,7 @@ class DonationProvider extends ChangeNotifier {
           localList = await DonationRepository.getLocalGuestDonations();
         }
         if (_disposed || version != _requestVersion) return;
+        _allGuestDonations = localList;
         if (_statusFilter != null) {
           localList = localList
               .where((d) => d.status == _statusFilter)
@@ -180,6 +195,7 @@ class DonationProvider extends ChangeNotifier {
         _currentPage = 2;
         _lastPage = 1;
       } else {
+        if (hasToken) _allGuestDonations = const [];
         final result = await DonationRepository.getDonations(
           page: _currentPage,
           status: _statusFilter,
